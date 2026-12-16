@@ -1,0 +1,29 @@
+name: PromQL wait regression
+on:
+  push:
+    branches: ["tmp/ci-*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.x
+      - name: Check regression fails with original Run
+        shell: bash
+        run: |
+          cp promqle2e/wait_test.go /tmp/wait_test.go
+          sed -i s/pt.RunAndWait/pt.Run/ promqle2e/wait_test.go
+          if go test ./promqle2e -run ^TestRunAndWait$ -count=1 > /tmp/baseline.log 2>&1; then
+            cat /tmp/baseline.log
+            exit 1
+          fi
+          cat /tmp/baseline.log
+          grep -q "returned before ingestion completed" /tmp/baseline.log
+          cp /tmp/wait_test.go promqle2e/wait_test.go
+      - name: Test patched package
+        run: go test ./promqle2e/... -count=1 -timeout=8m
