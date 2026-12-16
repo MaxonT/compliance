@@ -1,0 +1,23 @@
+name: Project test suite
+on:
+  push:
+    branches: ["tmp/ci-*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.x
+      - name: Install gotestsum
+        run: go install gotest.tools/gotestsum@v1.13.0
+      - name: Install dependencies
+        run: go mod download
+      - name: Run project tests
+        run: |
+          mkdir -p "${RUNNER_TEMP}/test-reports"
+          gotestsum --junitfile "${RUNNER_TEMP}/test-reports/unit-tests.xml" -- . ./alert_generator/... ./openmetrics/... ./promql/... ./promqle2e/...
